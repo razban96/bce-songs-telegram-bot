@@ -18,7 +18,7 @@
 	"kv_namespaces": [
 		{
 			"binding": "BOT_KV",
-			"id": "REPLACE_WITH_KV_NAMESPACE_ID"
+			"id": "e97d986c56da4a868f100cfbfd3ae2d4"
 		}
 	],
 	/**
@@ -26,7 +26,7 @@
 	 * `npx wrangler secret put <NAME>` and locally in .dev.vars.
 	 */
 	"vars": {
-		"BOT_INFO": "",
+		"BOT_INFO": "{\"id\":8883066878,\"is_bot\":true,\"first_name\":\"BCE Helper\",\"username\":\"bce_helper_bot\",\"can_join_groups\":true,\"can_read_all_group_messages\":false,\"supports_inline_queries\":true,\"can_connect_to_business\":false,\"has_main_web_app\":false}",
 		"TARGET_CHAT_ID": "",
 		"GITHUB_RAW_URL": "https://raw.githubusercontent.com/razban96/bce-songs-telegram-bot/main/data/songs.json"
 	}
