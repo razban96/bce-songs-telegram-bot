@@ -1,0 +1,47 @@
+name: Sync Song Catalog to Cloudflare KV
+
+on:
+  pull_request:
+    paths:
+      - "data/songs.json"
+      - "scripts/validate-catalog.mjs"
+  push:
+    branches: [main]
+    paths:
+      - "data/songs.json"
+      - "scripts/validate-catalog.mjs"
+  workflow_dispatch:
+
+concurrency:
+  group: sync-catalog-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate data/songs.json Schema
+        run: node scripts/validate-catalog.mjs
+
+  sync-kv:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Upload Catalog to Cloudflare KV
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: kv key put --binding=BOT_KV "catalog:songs" --path=data/songs.json --remote

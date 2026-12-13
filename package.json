@@ -7,6 +7,9 @@
     "dev": "wrangler dev",
     "start": "wrangler dev",
     "test": "vitest",
+    "test:run": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "validate": "node scripts/validate-catalog.mjs",
     "cf-typegen": "wrangler types"
   },
   "devDependencies": {
@@ -15,5 +18,8 @@
     "typescript": "^5.5.2",
     "vitest": "~4.1.0",
     "wrangler": "^4.147.0"
+  },
+  "dependencies": {
+    "grammy": "^1.48.0"
   }
 }

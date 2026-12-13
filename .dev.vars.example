@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local `npx wrangler dev` (never commit .dev.vars)
+BOT_TOKEN=123456:your-botfather-token
+# Optional: if set, incoming webhook requests must include X-Telegram-Bot-Api-Secret-Token
+WEBHOOK_SECRET=

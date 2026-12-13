@@ -1,29 +1,233 @@
-import {
-	env,
-	createExecutionContext,
-	waitOnExecutionContext,
-	SELF,
-} from "cloudflare:test";
-import { describe, it, expect } from "vitest";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import catalogJson from "../data/songs.json";
+import { createBot } from "../src/bot";
 import worker from "../src/index";
+import { CATALOG_KEY, clearCatalogMemoryCache, HISTORY_KEY } from "../src/storage";
+import { Env } from "../src/types";
 
-// For now, you'll need to do something like this to get a correctly-typed
-// `Request` to pass to `worker.fetch()`.
 const IncomingRequest = Request<unknown, IncomingRequestCfProperties>;
 
-describe("Hello World worker", () => {
-	it("responds with Hello World! (unit style)", async () => {
-		const request = new IncomingRequest("http://example.com");
-		// Create an empty context to pass to `worker.fetch()`.
+const BOT_INFO = JSON.stringify({
+	id: 999999,
+	is_bot: true,
+	first_name: "BCE Songs Test",
+	username: "bce_test_bot",
+	can_join_groups: true,
+	can_read_all_group_messages: false,
+	supports_inline_queries: true,
+});
+
+function testEnv(overrides: Partial<Env> = {}): Env {
+	return {
+		BOT_KV: env.BOT_KV,
+		BOT_TOKEN: "123:test-token",
+		BOT_INFO,
+		TARGET_CHAT_ID: "-1001234567890",
+		GITHUB_RAW_URL: "https://example.invalid/songs.json",
+		...overrides,
+	};
+}
+
+interface TelegramCall {
+	method: string;
+	payload: Record<string, unknown>;
+}
+
+function makeBotHarness(overrides: Partial<Env> = {}, memberStatus = "member") {
+	const calls: TelegramCall[] = [];
+	const bot = createBot(testEnv(overrides));
+	bot.api.config.use(async (_prev, method, payload) => {
+		calls.push({ method, payload: payload as Record<string, unknown> });
+		if (method === "getChatMember") {
+			return { ok: true, result: { status: memberStatus, user: { id: 42, is_bot: false, first_name: "Ana" } } } as never;
+		}
+		if (method === "answerInlineQuery" || method === "answerCallbackQuery" || method === "deleteMessage") {
+			return { ok: true, result: true } as never;
+		}
+		return {
+			ok: true,
+			result: { message_id: calls.length, date: 1700000000, chat: { id: 42, type: "private" }, text: "ok" },
+		} as never;
+	});
+	return { bot, calls };
+}
+
+let nextUpdateId = 1;
+const user = { id: 42, is_bot: false, first_name: "Ana" };
+const privateChat = { id: 42, type: "private" as const, first_name: "Ana" };
+
+function textUpdate(text: string) {
+	return {
+		update_id: nextUpdateId++,
+		message: {
+			message_id: nextUpdateId,
+			date: 1700000000,
+			chat: privateChat,
+			from: user,
+			text,
+			entities: text.startsWith("/") ? [{ offset: 0, length: text.split(/\s+/)[0].length, type: "bot_command" as const }] : undefined,
+		},
+	};
+}
+
+function callbackUpdate(data: string) {
+	return {
+		update_id: nextUpdateId++,
+		callback_query: {
+			id: `cb-${nextUpdateId}`,
+			from: user,
+			chat_instance: "inst",
+			data,
+			message: { message_id: 1, date: 1700000000, chat: privateChat, text: "prev" },
+		},
+	};
+}
+
+function inlineUpdate(query: string) {
+	return {
+		update_id: nextUpdateId++,
+		inline_query: { id: `iq-${nextUpdateId}`, from: user, query, offset: "" },
+	};
+}
+
+beforeEach(async () => {
+	clearCatalogMemoryCache();
+	await env.BOT_KV.put(CATALOG_KEY, JSON.stringify(catalogJson));
+	await env.BOT_KV.delete("session:42");
+	await env.BOT_KV.delete(HISTORY_KEY);
+});
+
+describe("worker HTTP entrypoint", () => {
+	it("responds to GET health checks", async () => {
 		const ctx = createExecutionContext();
-		const response = await worker.fetch(request, env, ctx);
-		// Wait for all `Promise`s passed to `ctx.waitUntil()` to settle before running test assertions
+		const res = await worker.fetch(new IncomingRequest("https://example.com/"), testEnv(), ctx);
 		await waitOnExecutionContext(ctx);
-		expect(await response.text()).toMatchInlineSnapshot(`"Hello World!"`);
+		expect(res.status).toBe(200);
+		expect(await res.text()).toBe("BCE Songs Bot Active");
 	});
 
-	it("responds with Hello World! (integration style)", async () => {
-		const response = await SELF.fetch("https://example.com");
-		expect(await response.text()).toMatchInlineSnapshot(`"Hello World!"`);
+	it("rejects POST requests with a wrong webhook secret", async () => {
+		const ctx = createExecutionContext();
+		const req = new IncomingRequest("https://example.com/", {
+			method: "POST",
+			headers: { "content-type": "application/json", "x-telegram-bot-api-secret-token": "wrong" },
+			body: JSON.stringify(textUpdate("/start")),
+		});
+		const res = await worker.fetch(req, testEnv({ WEBHOOK_SECRET: "expected-secret" }), ctx);
+		await waitOnExecutionContext(ctx);
+		expect(res.status).toBe(401);
+	});
+});
+
+describe("bot flows", () => {
+	it("answers inline_query with cache_time=0 and is_personal=true (CHK-04) and enforces the 5-per-tonality cap in manual mode", async () => {
+		const { bot, calls } = makeBotHarness();
+		await bot.handleUpdate(textUpdate("/plan"));
+		await bot.handleUpdate(callbackUpdate("counts:default"));
+		await bot.handleUpdate(callbackUpdate("mode:1"));
+
+		// Pick 5 songs in "Do"
+		const doSongs = catalogJson.filter((s) => s.tonality === "Do").slice(0, 6);
+		for (const s of doSongs.slice(0, 5)) {
+			await bot.handleUpdate(textUpdate(`/pick ${s.id}`));
+		}
+
+		// Inline autocomplete must hide the 6th "Do" song because "Do" already has 5 picks
+		calls.length = 0;
+		await bot.handleUpdate(inlineUpdate(doSongs[5].title));
+		const inlineAnswer = calls.find((c) => c.method === "answerInlineQuery");
+		expect(inlineAnswer).toBeDefined();
+		expect(inlineAnswer!.payload.cache_time).toBe(0);
+		expect(inlineAnswer!.payload.is_personal).toBe(true);
+		const resultIds = (inlineAnswer!.payload.results as Array<{ id: string }>).map((r) => r.id);
+		expect(resultIds).not.toContain(`pick:${doSongs[5].id}`);
+
+		// Direct /pick of the 6th "Do" song is refused
+		calls.length = 0;
+		await bot.handleUpdate(textUpdate(`/pick ${doSongs[5].id}`));
+		const reply = calls.find((c) => c.method === "sendMessage");
+		expect(String(reply?.payload.text)).toContain("apare deja de 5 ori");
+
+		// A "do" (minor) song IS still allowed because uppercase=major and lowercase=minor
+		const minorDo = catalogJson.find((s) => s.tonality === "do")!;
+		await bot.handleUpdate(textUpdate(`/pick ${minorDo.id}`));
+		// That completes morning (6/6), advancing to afternoon
+		const session = await env.BOT_KV.get<{ step: string; morningPinned: unknown[] }>("session:42", "json");
+		expect(session?.step).toBe("manual_afternoon");
+		expect(session?.morningPinned).toHaveLength(6);
+	});
+
+	it("generates a setlist in Mode 3 and allows only group members to publish", async () => {
+		const nonMember = makeBotHarness({}, "left");
+		await nonMember.bot.handleUpdate(textUpdate("/random"));
+		nonMember.calls.length = 0;
+		await nonMember.bot.handleUpdate(callbackUpdate("publish:group"));
+		expect(nonMember.calls.some((c) => c.method === "sendMessage")).toBe(false);
+		const denied = nonMember.calls.find((c) => c.method === "answerCallbackQuery");
+		expect(String(denied?.payload.text)).toContain("Doar membrii");
+
+		const member = makeBotHarness({}, "member");
+		member.calls.length = 0;
+		await member.bot.handleUpdate(callbackUpdate("publish:group"));
+		const sent = member.calls.find((c) => c.method === "sendMessage");
+		expect(sent?.payload.chat_id).toBe("-1001234567890");
+		const history = await env.BOT_KV.get<Array<{ songIds: string[] }>>(HISTORY_KEY, "json");
+		expect(history).toHaveLength(1);
+		expect(history![0].songIds).toHaveLength(13);
+	});
+
+	it("shows a helpful alert when TARGET_CHAT_ID is not configured yet", async () => {
+		const { bot, calls } = makeBotHarness({ TARGET_CHAT_ID: "" });
+		await bot.handleUpdate(textUpdate("/random"));
+		calls.length = 0;
+		await bot.handleUpdate(callbackUpdate("publish:group"));
+		const alert = calls.find((c) => c.method === "answerCallbackQuery");
+		expect(String(alert?.payload.text)).toContain("TARGET_CHAT_ID");
+		expect(calls.some((c) => c.method === "sendMessage")).toBe(false);
+	});
+
+	it("re-rolls auto-filled songs on Regenerate while preserving manual picks", async () => {
+		const { bot } = makeBotHarness();
+		await bot.handleUpdate(textUpdate("/plan"));
+		await bot.handleUpdate(callbackUpdate("counts:default"));
+		await bot.handleUpdate(callbackUpdate("mode:1"));
+		await bot.handleUpdate(textUpdate("/pick 001"));
+		await bot.handleUpdate(callbackUpdate("manual:fill_rest"));
+
+		const first = await env.BOT_KV.get<{ morningSongs: Array<{ song: { id: string } }> }>("session:42", "json");
+		expect(first!.morningSongs[0].song.id).toBe("001");
+		expect(first!.morningSongs).toHaveLength(6);
+
+		await bot.handleUpdate(callbackUpdate("review:regen"));
+		const second = await env.BOT_KV.get<{ morningSongs: Array<{ song: { id: string } }> }>("session:42", "json");
+		expect(second!.morningSongs[0].song.id).toBe("001");
+		expect(second!.morningSongs).toHaveLength(6);
+		// Very high probability that the 5 auto-filled songs are not identical
+		expect(second!.morningSongs.map((s) => s.song.id)).not.toEqual(first!.morningSongs.map((s) => s.song.id));
+	});
+
+	it("supports Mode 2 tag toggles and /chatid + /status", async () => {
+		const { bot, calls } = makeBotHarness();
+		await bot.handleUpdate(textUpdate("/chatid"));
+		expect(String(calls.at(-1)?.payload.text)).toContain("42");
+
+		await bot.handleUpdate(textUpdate("/status"));
+		expect(String(calls.at(-1)?.payload.text)).toContain("463");
+
+		await bot.handleUpdate(textUpdate("/plan"));
+		await bot.handleUpdate(callbackUpdate("counts:default"));
+		await bot.handleUpdate(callbackUpdate("mode:2"));
+		// Browse A-Z page 1 and toggle tag index 0
+		await bot.handleUpdate(callbackUpdate("tag:p:1"));
+		await bot.handleUpdate(callbackUpdate("tag:i:1:0"));
+		await bot.handleUpdate(callbackUpdate("tags:generate"));
+		const session = await env.BOT_KV.get<{ step: string; morningSongs: unknown[]; afternoonSongs: unknown[] }>(
+			"session:42",
+			"json",
+		);
+		expect(session?.step).toBe("review");
+		expect(session?.morningSongs).toHaveLength(6);
+		expect(session?.afternoonSongs).toHaveLength(7);
 	});
 });
