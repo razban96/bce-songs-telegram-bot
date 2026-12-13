@@ -115,7 +115,7 @@
     "id": "017",
     "title": "Al meu esti Isuse",
     "tonality": "Mib",
-    "verses": [],
+    "verses": ["1 Ioan 4:19", "1 Petru 1:8-9"],
     "tags": ["Devotiune", "Iubire", "Partasie"]
   },
   {
@@ -171,7 +171,7 @@
     "id": "025",
     "title": "Arata-Ti puterea",
     "tonality": "Re",
-    "verses": [],
+    "verses": ["Psalmul 68:34-35", "1 Cronici 29:11-12"],
     "tags": ["Puterea Domnului", "Trezire", "Rugaciune"]
   },
   {
@@ -213,7 +213,7 @@
     "id": "031",
     "title": "Asteptam ceruri noi",
     "tonality": "Lab",
-    "verses": [],
+    "verses": ["2 Petru 3:13", "Apocalipsa 21:1-4"],
     "tags": ["Cer", "Speranta", "A doua venire"]
   },
   {
@@ -416,7 +416,7 @@
     "id": "060",
     "title": "Ce bucurie sa ma stiu copilul Tau",
     "tonality": "Mi",
-    "verses": [],
+    "verses": ["1 Ioan 3:1-2", "Psalmul 103:1-5"],
     "tags": ["Bucurie", "Identitate", "Tatal ceresc"]
   },
   {
@@ -500,14 +500,14 @@
     "id": "072",
     "title": "Cerul o ce loc minunat",
     "tonality": "Mi",
-    "verses": [],
+    "verses": ["Ioan 14:1-3", "Apocalipsa 21:21-23"],
     "tags": ["Cer", "Speranta", "Vesnicie"]
   },
   {
     "id": "073",
     "title": "Cetate tare-i Dumnezeu",
     "tonality": "Lab",
-    "verses": [],
+    "verses": ["Psalmul 46:1-3", "Efeseni 6:10-13"],
     "tags": ["Cetate tare", "Incredere", "Biruinta"]
   },
   {
@@ -528,7 +528,7 @@
     "id": "076",
     "title": "Cin ma va desparti",
     "tonality": "Sol",
-    "verses": [],
+    "verses": ["Romani 8:35-39", "Psalmul 73:25-26"],
     "tags": ["Incredere", "Dragostea Domnului", "Ocrotire"]
   },
   {
@@ -549,7 +549,7 @@
     "id": "079",
     "title": "Cine-i oare mester mare (fa din mine)",
     "tonality": "si",
-    "verses": [],
+    "verses": ["1 Petru 2:4-5", "2 Corinteni 4:7-10"],
     "tags": ["Olarul", "Predare", "Transformare"]
   },
   {
@@ -738,7 +738,7 @@
     "id": "106",
     "title": "Departe de Tine",
     "tonality": "Mi",
-    "verses": [],
+    "verses": ["Luca 15:18-24", "Isaia 40:29-31"],
     "tags": ["Dependenta de Dumnezeu", "Devotiune", "Rugaciune"]
   },
   {
@@ -787,7 +787,7 @@
     "id": "113",
     "title": "Doamne bunatatea Ta",
     "tonality": "Re",
-    "verses": [],
+    "verses": ["Psalmul 36:5-9", "Psalmul 86:8-13"],
     "tags": ["Bunatatea Domnului", "Har", "Lauda"]
   },
   {
@@ -850,7 +850,7 @@
     "id": "122",
     "title": "Doamne vreau sa ma-nchin",
     "tonality": "Fa",
-    "verses": [],
+    "verses": ["Psalmul 63:1-4", "Psalmul 86:5-7"],
     "tags": ["Inchinare", "Predare", "Devotiune"]
   },
   {
@@ -941,7 +941,7 @@
     "id": "135",
     "title": "Dragostea Ta",
     "tonality": "Sol",
-    "verses": [],
+    "verses": ["1 Ioan 4:18-19", "Romani 8:31-32"],
     "tags": ["Dragostea Domnului", "Har", "Inchinare"]
   },
   {
@@ -990,7 +990,7 @@
     "id": "142",
     "title": "Dumnezeul meu nu e din lemn",
     "tonality": "si",
-    "verses": [],
+    "verses": ["Psalmul 115:3-7", "Psalmul 34:17-19"],
     "tags": []
   },
   {
@@ -1046,7 +1046,7 @@
     "id": "150",
     "title": "El ne-a condus",
     "tonality": "Fa",
-    "verses": [],
+    "verses": ["Psalmul 23:1-4", "Isaia 46:3-4"],
     "tags": ["Calauzire", "Credinciosie", "Multumire"]
   },
   {
@@ -1235,7 +1235,7 @@
     "id": "177",
     "title": "Fiti tari, fiti tari",
     "tonality": "Re",
-    "verses": [],
+    "verses": ["Isaia 35:3-6", "Isaia 35:8-10"],
     "tags": ["Curaj", "Lupta spirituala", "Incredere"]
   },
   {
@@ -1816,7 +1816,7 @@
     "id": "260",
     "title": "Ma-ncredintez in bratul Domnului",
     "tonality": "Mi",
-    "verses": [],
+    "verses": ["Ioan 3:16-17", "2 Corinteni 6:1-2"],
     "tags": ["Incredere", "Predare", "Ocrotire"]
   },
   {
@@ -2019,7 +2019,7 @@
     "id": "289",
     "title": "Nimic nu ma va desparti",
     "tonality": "Lab",
-    "verses": [],
+    "verses": ["Romani 8:37-39", "Romani 5:6-8"],
     "tags": ["Credinciosie", "Incredere", "Siguranta"]
   },
   {
@@ -2061,7 +2061,7 @@
     "id": "295",
     "title": "Nu exista cruce fara iesle",
     "tonality": "Do",
-    "verses": [],
+    "verses": ["Filipeni 2:6-8", "Isaia 53:4-5"],
     "tags": ["Craciun", "Cruce", "Nasterea Domnului"]
   },
   {
@@ -2222,7 +2222,7 @@
     "id": "318",
     "title": "O lume intreaga sta in nepasare",
     "tonality": "Fa",
-    "verses": [],
+    "verses": ["Psalmul 27:1-3", "Isaia 43:1-3"],
     "tags": ["Trezire", "Sfarsitul vremurilor", "Chemare"]
   },
   {
@@ -2404,7 +2404,7 @@
     "id": "344",
     "title": "Pentru tine-un pacatos",
     "tonality": "la",
-    "verses": [],
+    "verses": ["Romani 5:6-8", "Evrei 12:1-2"],
     "tags": ["Golgota", "Chemare", "Jertfa"]
   },
   {
@@ -2936,7 +2936,7 @@
     "id": "420",
     "title": "Tu esti cel mai minunat",
     "tonality": "do#",
-    "verses": [],
+    "verses": ["Psalmul 104:1-4", "Psalmul 40:1-3"],
     "tags": ["Maretia Domnului", "Lauda", "Slava"]
   },
   {
@@ -2999,7 +2999,7 @@
     "id": "429",
     "title": "Tu tot stai pe mal de prapastii",
     "tonality": "la",
-    "verses": [],
+    "verses": ["Deuteronom 30:19-20", "Evrei 9:27-28"],
     "tags": ["Chemare", "Rabdare", "Intoarcere"]
   },
   {
@@ -3104,7 +3104,7 @@
     "id": "444",
     "title": "Venim venim cu jertfa bucuriei",
     "tonality": "si",
-    "verses": [],
+    "verses": ["Psalmul 95:1-3", "Apocalipsa 19:6-9"],
     "tags": ["Bucurie", "Lauda", "Inchinare"]
   },
   {
@@ -3146,7 +3146,7 @@
     "id": "450",
     "title": "Viata acesta pe pamant (prieten drag)",
     "tonality": "do",
-    "verses": [],
+    "verses": ["Iacov 4:13-14", "Matei 7:13-14"],
     "tags": ["Pelerini", "Mangaiere", "Speranta"]
   },
   {
