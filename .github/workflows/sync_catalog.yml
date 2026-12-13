@@ -44,4 +44,4 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: kv key put --binding=BOT_KV "catalog:songs" --path=data/songs.json --remote
+          command: kv key put --binding=BOT_KV "catalog:songs" --path=data/songs.json
