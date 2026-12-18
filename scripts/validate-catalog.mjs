@@ -48,7 +48,8 @@ songs.forEach((s, index) => {
 	if (!Array.isArray(s.verses) || !s.verses.every(isValidVerse)) errors.push(`${where}: "verses" must be an array of { text, url } objects with valid https:// URLs (may be empty)`);
 	if (!Array.isArray(s.tags) || !s.tags.every(isNonEmptyString)) errors.push(`${where}: "tags" must be an array of non-empty strings`);
 
-	const allowed = new Set(["id", "title", "tonality", "verses", "tags"]);
+	if (s.presentationUrl !== undefined && (typeof s.presentationUrl !== "string" || !/^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/.test(s.presentationUrl))) errors.push(`${where}: invalid Google Drive presentation URL`);
+	const allowed = new Set(["id", "title", "tonality", "verses", "tags", "presentationUrl"]);
 	for (const key of Object.keys(s)) {
 		if (!allowed.has(key)) errors.push(`${where}: unknown field "${key}"`);
 	}

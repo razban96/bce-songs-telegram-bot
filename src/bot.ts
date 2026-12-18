@@ -7,6 +7,7 @@ import {
 	countTonalities,
 	escapeHtml,
 	formatSermonSchedule,
+	formatSongTitle,
 	MAX_PER_TONALITY,
 	normalizeChosenVerse,
 	pickRandomVerse,
@@ -469,7 +470,7 @@ async function renderManualPicker(ctx: BotContext, preferEdit: boolean): Promise
 
 	const listText =
 		currentList.length > 0
-			? currentList.map((s, i) => `${i + 1}. ${escapeHtml(s.song.title)} (${escapeHtml(s.song.tonality)})`).join("\n")
+			? currentList.map((s, i) => `${i + 1}. ${formatSongTitle(s.song)} (${escapeHtml(s.song.tonality)})`).join("\n")
 			: "Nicio cantare selectata inca.";
 
 	const kb = new InlineKeyboard().switchInlineCurrent(`🔎 Cauta cantare (${label})`, "").row();

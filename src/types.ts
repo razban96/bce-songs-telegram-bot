@@ -6,6 +6,7 @@ export interface VerseEntry {
 export interface Song {
 	id: string;
 	title: string;
+	presentationUrl?: string;
 	tonality: string;
 	verses: VerseEntry[];
 	tags: string[];

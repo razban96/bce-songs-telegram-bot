@@ -37,6 +37,10 @@ Edit [data/songs.json](data/songs.json) via Pull Request. Each entry has:
 
 Run `npm run validate` to check the schema and see the next free `id`. Merging to `main` automatically syncs `data/songs.json` to Cloudflare KV (`catalog:songs`).
 
+Songs can optionally include `presentationUrl`, a Google Drive file URL of the form `https://drive.google.com/file/d/FILE_ID/view`. Their titles become clickable in the manual picker, setlist preview and published setlist. Keep the Drive folder accessible to the intended viewers.
+
+To match new presentations in bulk, export a complete Google Drive `files.list` inventory as JSON (`{ "files": [{ "id": "...", "name": "Song.pptx" }] }`, combining all pages). Run `node scripts/match-presentations.mjs drive-files.json` to report exact normalized title matches and exceptions, then repeat with `--apply` to update the catalog. Existing conflicting links are preserved for review.
+
 ## Local Development
 
 ```bash

@@ -151,6 +151,11 @@ export function escapeHtmlAttr(text: string): string {
 	return escapeHtml(text).replace(/"/g, "&quot;");
 }
 
+export function formatSongTitle(song: Song): string {
+	const title = escapeHtml(song.title);
+	return song.presentationUrl ? `<a href="${escapeHtmlAttr(song.presentationUrl)}">${title}</a>` : title;
+}
+
 export function formatVerseHtml(verse: VerseEntry | string): string {
 	const { text, url } = normalizeChosenVerse(verse);
 	if (url && text !== MISSING_VERSE) {
@@ -181,7 +186,7 @@ export function formatSermonSchedule(
 	const formatList = (title: string, items: SelectedSong[]): string => {
 		const lines = items.map(
 			(item, idx) =>
-				`${idx + 1}. <b>${escapeHtml(item.song.title)}</b> (${escapeHtml(item.song.tonality)})\n   - ${formatVerseHtml(item.chosenVerse)}`,
+				`${idx + 1}. <b>${formatSongTitle(item.song)}</b> (${escapeHtml(item.song.tonality)})\n   - ${formatVerseHtml(item.chosenVerse)}`,
 		);
 		return `<b>${title}:</b>\n${lines.length > 0 ? lines.join("\n") : "<i>(nicio cantare)</i>"}`;
 	};

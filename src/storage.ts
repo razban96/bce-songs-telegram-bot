@@ -83,6 +83,7 @@ export function sanitizeCatalog(input: unknown): Song[] {
 		songs.push({
 			id,
 			title: s.title.trim(),
+			...(typeof s.presentationUrl === "string" && /^https:\/\/drive\.google\.com\/file\/d\/[\w-]+\/view$/.test(s.presentationUrl) ? { presentationUrl: s.presentationUrl } : {}),
 			tonality: s.tonality.trim(),
 			verses: Array.isArray(s.verses)
 				? s.verses.map(sanitizeVerse).filter((v): v is VerseEntry => v !== null)
