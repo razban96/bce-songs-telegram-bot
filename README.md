@@ -18,6 +18,8 @@ Serverless Telegram bot on **Cloudflare Workers** (`grammY` + TypeScript + Worke
 
 ## Adding Songs (`data/songs.json`)
 
+See [Adding a song to BCE Helper](docs/ADDING_SONGS.md) for the contributor workflow, or [song catalog agent instructions](data/AGENTS.md) for AI-assisted changes.
+
 Edit [data/songs.json](data/songs.json) via Pull Request. Each entry has:
 
 ```json
@@ -53,6 +55,10 @@ npm run typecheck
 npm run test:run
 npm run dev
 ```
+
+## Security updates and protected main
+
+`main` requires a pull request, an up-to-date branch, successful `test`, `dependency-audit`, and both CodeQL checks, plus clean CodeQL results. The Dependabot security auto-merge workflow runs after PR checks and every 15 minutes. It only considers PRs linked to open Dependabot alerts, verifies bot authorship and signed commits, and allows dependency manifest/lockfile modifications or existing GitHub Actions ref-only updates. All required checks must explicitly succeed. GitHub enforces the branch rules again when the workflow attempts the merge. After merging, it dispatches the production deployment and a fresh security scan using the repository's built-in workflow token.
 
 ## Bot Commands
 

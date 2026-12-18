@@ -7,6 +7,7 @@ on:
     paths:
       - "src/**"
       - "test/**"
+      - "scripts/**"
       - "wrangler.jsonc"
       - "package.json"
       - "package-lock.json"

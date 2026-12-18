@@ -8,13 +8,32 @@ export const requiredChecks = new Map([
 	["CodeQL (javascript-typescript)", "Security checks"],
 ]);
 
+function dependencyOnlyChange(file) {
+	if (file.status !== "modified") return false;
+	if (file.filename === "package.json" || file.filename === "package-lock.json") return true;
+	if (!/^\.github\/workflows\/[^/]+\.ya?ml$/.test(file.filename) || typeof file.patch !== "string") return false;
+	// An Actions update may change only the ref of an existing uses: entry, never
+	// replace its action, alter conditions/permissions, or otherwise edit the workflow.
+	const actionRef = /^(\s*(?:-\s+)?uses:\s+[\w.-]+\/[\w.-]+(?:\/[\w./-]+)?@)[\w./-]+(?:\s+#.*)?$/;
+	const removed = [];
+	const added = [];
+	for (const line of file.patch.split("\n")) {
+		if (!/^[+-]/.test(line)) continue;
+		const match = line.slice(1).match(actionRef);
+		if (!match) return false;
+		(line.startsWith("+") ? added : removed).push(match[1]);
+	}
+	return removed.length > 0 && removed.length === added.length &&
+		removed.length === file.deletions && added.length === file.additions &&
+		removed.every((action, index) => action === added[index]);
+}
+
 export function eligible(pr, commits, files, repository) {
 	return pr.state === "open" && !pr.draft && pr.user.login === "dependabot[bot]" &&
 		pr.base.ref === "main" && pr.head.repo?.full_name === repository &&
 		pr.head.ref.startsWith("dependabot/") && commits.length > 0 &&
 		commits.every((commit) => commit.author?.login === "dependabot[bot]" && commit.commit.verification.verified) &&
-		files.length > 0 && files.every(({ filename, status }) => status === "modified" &&
-			(filename === "package.json" || filename === "package-lock.json"));
+		files.length > 0 && files.every(dependencyOnlyChange);
 }
 
 export function allChecksPassed(checks) {

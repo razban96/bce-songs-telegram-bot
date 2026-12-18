@@ -1,5 +1,9 @@
 # Cloudflare Workers
 
+## Song catalog tasks (required)
+
+Whenever a user asks to add, edit, or research a specific song for this bot, read [data/AGENTS.md](data/AGENTS.md) before proposing or changing any song record. Follow its required schema, matching, source, and validation instructions. The human-facing guide is [docs/ADDING_SONGS.md](docs/ADDING_SONGS.md).
+
 STOP. Your knowledge of Cloudflare Workers APIs and limits may be outdated. Always retrieve current documentation before any Workers, KV, R2, D1, Durable Objects, Queues, Vectorize, AI, or Agents SDK task.
 
 ## Docs
