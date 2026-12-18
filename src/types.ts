@@ -30,6 +30,7 @@ export interface SelectedSong {
 
 export interface WizardSession {
 	step: WizardStep;
+	countsNonce?: string;
 	mode: SelectionMode | null;
 	morningCount: number;
 	afternoonCount: number;
