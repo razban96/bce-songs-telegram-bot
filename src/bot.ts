@@ -141,12 +141,14 @@ export function createBot(env: Env): Bot<BotContext> {
 		const [catalog, history] = await Promise.all([loadCatalog(env), getHistory(env.BOT_KV)]);
 		const tonalities = new Set(catalog.map((s) => tonalityKey(s.tonality)));
 		const noVerses = catalog.filter((s) => s.verses.length === 0).length;
-		const withPresentations = catalog.filter((s) => s.presentationUrl).length;
+		const missingPresentations = catalog.filter((s) => !s.presentationUrl);
+		const missingTitleList = missingPresentations.slice(0, 10).map((s) => escapeHtml(s.title)).join(", ");
 		const last = history.at(-1);
 		await ctx.reply(
 			`<b>Baza de date</b>\n` +
 				`Cantari: ${catalog.length} (${noVerses} fara versete)\n` +
-				`Prezentari PowerPoint: ${withPresentations}/${catalog.length}\n` +
+				`Prezentari PowerPoint: ${catalog.length - missingPresentations.length}/${catalog.length}\n` +
+				(missingPresentations.length ? `Fara prezentare: ${missingTitleList}${missingPresentations.length > 10 ? ` (+${missingPresentations.length - 10})` : ""}\n` : "") +
 				`Tonalitati distincte: ${tonalities.size}\n` +
 				`Tag-uri distincte: ${buildTagIndex(catalog).length}\n` +
 				`Maxim pe tonalitate / serviciu: ${MAX_PER_TONALITY}\n` +
