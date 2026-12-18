@@ -20,6 +20,16 @@ if (!Array.isArray(songs) || songs.length === 0) {
 }
 
 const isNonEmptyString = (v) => typeof v === "string" && v.trim().length > 0;
+const isValidVerse = (v) => {
+	if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
+	if (!Object.keys(v).every((k) => k === "text" || k === "url")) return false;
+	if (!isNonEmptyString(v.text) || !isNonEmptyString(v.url)) return false;
+	try {
+		return new URL(v.url).protocol === "https:";
+	} catch {
+		return false;
+	}
+};
 const ids = new Set();
 
 songs.forEach((s, index) => {
@@ -35,7 +45,7 @@ songs.forEach((s, index) => {
 
 	if (!isNonEmptyString(s.title)) errors.push(`${where}: missing "title"`);
 	if (!isNonEmptyString(s.tonality)) errors.push(`${where}: missing "tonality"`);
-	if (!Array.isArray(s.verses) || !s.verses.every(isNonEmptyString)) errors.push(`${where}: "verses" must be an array of non-empty strings (may be empty)`);
+	if (!Array.isArray(s.verses) || !s.verses.every(isValidVerse)) errors.push(`${where}: "verses" must be an array of { text, url } objects with valid https:// URLs (may be empty)`);
 	if (!Array.isArray(s.tags) || !s.tags.every(isNonEmptyString)) errors.push(`${where}: "tags" must be an array of non-empty strings`);
 
 	const allowed = new Set(["id", "title", "tonality", "verses", "tags"]);
