@@ -5,11 +5,13 @@ on:
     paths:
       - "data/songs.json"
       - "scripts/validate-catalog.mjs"
+      - ".github/workflows/sync_catalog.yml"
   push:
     branches: [main]
     paths:
       - "data/songs.json"
       - "scripts/validate-catalog.mjs"
+      - ".github/workflows/sync_catalog.yml"
   workflow_dispatch:
 
 concurrency:
@@ -39,9 +41,18 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
       - name: Upload Catalog to Cloudflare KV
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: kv key put --binding=BOT_KV "catalog:songs" --path=data/songs.json
+          command: kv key put --binding=BOT_KV "catalog:songs" --path=data/songs.json --remote
