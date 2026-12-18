@@ -12,6 +12,10 @@ test("only same-repository, bot-signed dependency changes are eligible", () => {
 	assert.equal(eligible({ ...pr, user: { login: "human" } }, commits, files, repository), false);
 	assert.equal(eligible(pr, [{ ...commits[0], commit: { verification: { verified: false } } }], files, repository), false);
 	assert.equal(eligible(pr, commits, [{ filename: ".github/workflows/deploy.yml", status: "modified" }], repository), false);
+	const workflowBump = { filename: ".github/workflows/deploy.yml", status: "modified", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\n-      - uses: actions/checkout@v4\n+      - uses: actions/checkout@v5" };
+	assert.equal(eligible(pr, commits, [workflowBump], repository), true);
+	assert.equal(eligible(pr, commits, [{ ...workflowBump, patch: workflowBump.patch.replace("actions/checkout@v5", "other/action@v5") }], repository), false);
+	assert.equal(eligible(pr, commits, [{ ...workflowBump, patch: "@@ -1 +1 @@\n-      contents: read\n+      contents: write" }], repository), false);
 	assert.equal(eligible({ ...pr, draft: true }, commits, files, repository), false);
 });
 
