@@ -2,3 +2,5 @@
 BOT_TOKEN=123456:your-botfather-token
 # Optional: if set, incoming webhook requests must include X-Telegram-Bot-Api-Secret-Token
 WEBHOOK_SECRET=
+# Optional for local scheduled Drive sync. Restrict the key to Google Drive API.
+DRIVE_API_KEY=

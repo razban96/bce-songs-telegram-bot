@@ -1,8 +1,12 @@
 import { webhookCallback } from "grammy";
 import { createBot } from "./bot";
 import { Env } from "./types";
+import { syncDrivePresentations } from "./presentations";
 
 export default {
+	async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+		await syncDrivePresentations(env);
+	},
 	async fetch(request: Request, env: Env, _ctx: ExecutionContext): Promise<Response> {
 		if (request.method !== "POST") {
 			return new Response("BCE Songs Bot Active", { status: 200 });

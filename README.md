@@ -39,6 +39,8 @@ Run `npm run validate` to check the schema and see the next free `id`. Merging t
 
 Songs can optionally include `presentationUrl`, a Google Drive file URL of the form `https://drive.google.com/file/d/FILE_ID/view`. Their titles become clickable in the manual picker, setlist preview and published setlist. Keep the Drive folder accessible to the intended viewers.
 
+The production Worker checks the configured `DRIVE_FOLDER_ID` every 15 minutes using its `DRIVE_API_KEY` secret (a Google Cloud API key restricted to Google Drive API). The folder must allow anyone with the link to view it. The Worker stores the complete PPTX filename inventory in `catalog:drive-presentations` and matches it against the current song catalog when loaded, so catalog updates cannot overwrite discovered links. Unique normalized matches fill missing URLs, and explicit URLs take precedence. Check `/status` for linked-song coverage. If a filename or catalog title is ambiguous, resolve the duplicate or supply an explicit URL. A failed Drive request preserves the previous inventory and is recorded in Worker logs.
+
 To match new presentations in bulk, export a complete Google Drive `files.list` inventory as JSON (`{ "files": [{ "id": "...", "name": "Song.pptx" }] }`, combining all pages). Run `node scripts/match-presentations.mjs drive-files.json` to report exact normalized title matches and exceptions, then repeat with `--apply` to update the catalog. Existing conflicting links are preserved for review.
 
 ## Local Development

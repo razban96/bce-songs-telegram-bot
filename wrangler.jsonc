@@ -11,6 +11,7 @@
 		"enabled": true
 	},
 	"upload_source_maps": true,
+	"triggers": { "crons": ["*/15 * * * *"] },
 	/**
 	 * KV: catalog:songs (synced from data/songs.json by GitHub Actions),
 	 * session:<userId> (24h TTL) and history:recent (cooldown).
@@ -28,6 +29,7 @@
 	"vars": {
 		"BOT_INFO": "{\"id\":8883066878,\"is_bot\":true,\"first_name\":\"BCE Helper\",\"username\":\"bce_helper_bot\",\"can_join_groups\":true,\"can_read_all_group_messages\":false,\"supports_inline_queries\":true,\"can_connect_to_business\":false,\"has_main_web_app\":false}",
 		"TARGET_CHAT_ID": "-5372470869",
-		"GITHUB_RAW_URL": "https://raw.githubusercontent.com/razban96/bce-songs-telegram-bot/main/data/songs.json"
+		"GITHUB_RAW_URL": "https://raw.githubusercontent.com/razban96/bce-songs-telegram-bot/main/data/songs.json",
+		"DRIVE_FOLDER_ID": "1IWe4zvQJTiMRDKpTjESJgAuuFGdL7nJY"
 	}
 }

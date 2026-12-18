@@ -1,6 +1,7 @@
 import { StorageAdapter } from "grammy";
 import { buildYouVersionUrl } from "./bible";
 import { Env, HistoryEntry, Song, VerseEntry, WizardSession } from "./types";
+import { applyPresentationLinks, DrivePresentation, PRESENTATIONS_KEY } from "./presentations";
 
 export const CATALOG_KEY = "catalog:songs";
 export const HISTORY_KEY = "history:recent";
@@ -105,7 +106,11 @@ export async function loadCatalog(env: Env): Promise<Song[]> {
 		return memoryCatalog.songs;
 	}
 
-	const cached = sanitizeCatalog(await env.BOT_KV.get(CATALOG_KEY, "json"));
+	const [rawCatalog, files] = await Promise.all([
+		env.BOT_KV.get(CATALOG_KEY, "json"),
+		env.BOT_KV.get<DrivePresentation[]>(PRESENTATIONS_KEY, "json"),
+	]);
+	const cached = applyPresentationLinks(sanitizeCatalog(rawCatalog), files ?? []);
 	if (cached.length > 0) {
 		memoryCatalog = { songs: cached, loadedAt: Date.now() };
 		return cached;
@@ -121,8 +126,9 @@ export async function loadCatalog(env: Env): Promise<Song[]> {
 		throw new Error("Catalog fetched from GitHub is empty or invalid");
 	}
 	await putWithRetry(env.BOT_KV, CATALOG_KEY, JSON.stringify(songs));
-	memoryCatalog = { songs, loadedAt: Date.now() };
-	return songs;
+	const linked = applyPresentationLinks(songs, files ?? []);
+	memoryCatalog = { songs: linked, loadedAt: Date.now() };
+	return linked;
 }
 
 export async function getHistory(kv: KVNamespace): Promise<HistoryEntry[]> {

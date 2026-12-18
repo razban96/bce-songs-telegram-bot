@@ -60,4 +60,6 @@ export interface Env {
 	/** Management group chat id; empty string disables publishing. */
 	TARGET_CHAT_ID: string;
 	GITHUB_RAW_URL: string;
+	DRIVE_FOLDER_ID?: string;
+	DRIVE_API_KEY?: string;
 }
