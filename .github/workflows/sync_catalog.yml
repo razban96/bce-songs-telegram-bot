@@ -14,6 +14,9 @@ on:
       - ".github/workflows/sync_catalog.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: sync-catalog-${{ github.ref }}
   cancel-in-progress: false

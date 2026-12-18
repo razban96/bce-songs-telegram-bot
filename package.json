@@ -13,11 +13,11 @@
     "cf-typegen": "wrangler types"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.0.0",
+    "@cloudflare/vitest-plugin": "^1.13.0",
     "@types/node": "^26.6.4",
     "typescript": "^5.5.2",
-    "vitest": "~4.1.0",
-    "wrangler": "^4.147.0"
+    "vitest": "~4.1.12",
+    "wrangler": "^4.176.0"
   },
   "dependencies": {
     "grammy": "^1.48.0"
