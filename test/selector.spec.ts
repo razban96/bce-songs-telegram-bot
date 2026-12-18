@@ -20,7 +20,7 @@ function song(
 	id: string,
 	tonality: string,
 	tags: string[] = [],
-	verses: VerseEntry[] = [{ text: "Ioan 3:16", url: "https://www.bible.com/ro/bible/3547/JHN.3.16.EDC100" }],
+	verses: VerseEntry[] = [{ text: "Ioan 3:16", url: "https://www.bible.com/ro/bible/3914/JHN.3.16.EDC100" }],
 ): Song {
 	return { id, title: `Cantare ${id}`, tonality, tags, verses };
 }
@@ -143,7 +143,7 @@ describe("selector", () => {
 	it("escapes HTML and renders verse hyperlinks in the formatted schedule", () => {
 		const linked: SelectedSong = {
 			song: { ...song("x", "Do"), title: "Tu & <Eu>" },
-			chosenVerse: { text: "Ps. 23", url: "https://www.bible.com/ro/bible/3547/PSA.23.EDC100" },
+			chosenVerse: { text: "Ps. 23", url: "https://www.bible.com/ro/bible/3914/PSA.23.EDC100" },
 		};
 		const missing: SelectedSong = {
 			song: song("y", "Re", [], []),
@@ -152,7 +152,7 @@ describe("selector", () => {
 		const text = formatSermonSchedule([linked], [missing], "2026-12-20");
 		expect(text).toContain("Tu &amp; &lt;Eu&gt;");
 		expect(text).toContain("20.12.2026");
-		expect(text).toContain('<a href="https://www.bible.com/ro/bible/3547/PSA.23.EDC100">Ps. 23</a>');
+		expect(text).toContain('<a href="https://www.bible.com/ro/bible/3914/PSA.23.EDC100">Ps. 23</a>');
 		expect(text).toContain(`- ${MISSING_VERSE}`);
 	});
 });

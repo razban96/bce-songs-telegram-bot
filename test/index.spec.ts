@@ -163,7 +163,7 @@ describe("bot flows", () => {
 		await nonMember.bot.handleUpdate(textUpdate("/random"));
 		const preview = nonMember.calls.find((c) => c.method === "sendMessage");
 		expect(preview?.payload.link_preview_options).toEqual({ is_disabled: true });
-		expect(String(preview?.payload.text)).toMatch(/<a href="https:\/\/www\.bible\.com\/ro\/bible\/3547\/[^"]+">/);
+		expect(String(preview?.payload.text)).toMatch(/<a href="https:\/\/www\.bible\.com\/ro\/bible\/3914\/[^"]+">/);
 
 		nonMember.calls.length = 0;
 		await nonMember.bot.handleUpdate(callbackUpdate("publish:group"));
@@ -177,7 +177,7 @@ describe("bot flows", () => {
 		const sent = member.calls.find((c) => c.method === "sendMessage");
 		expect(sent?.payload.chat_id).toBe("-1001234567890");
 		expect(sent?.payload.link_preview_options).toEqual({ is_disabled: true });
-		expect(String(sent?.payload.text)).toMatch(/<a href="https:\/\/www\.bible\.com\/ro\/bible\/3547\/[^"]+">/);
+		expect(String(sent?.payload.text)).toMatch(/<a href="https:\/\/www\.bible\.com\/ro\/bible\/3914\/[^"]+">/);
 		const history = await env.BOT_KV.get<Array<{ songIds: string[] }>>(HISTORY_KEY, "json");
 		expect(history).toHaveLength(1);
 		expect(history![0].songIds).toHaveLength(13);
@@ -237,7 +237,7 @@ describe("bot flows", () => {
 		expect(session?.afternoonSongs).toHaveLength(7);
 	});
 
-	it("upgrades legacy KV sessions that stored chosenVerse as a plain string", async () => {
+	it("publishes corrected EDC100 links for both plain references and old URLs in KV sessions", async () => {
 		await env.BOT_KV.put(
 			"session:42",
 			JSON.stringify({
@@ -248,14 +248,17 @@ describe("bot flows", () => {
 				morningPinned: [],
 				afternoonPinned: [],
 				morningSongs: [{ song: catalogJson[0], chosenVerse: "Ps. 103:1-2" }],
-				afternoonSongs: [{ song: catalogJson[1], chosenVerse: "Luca 12:35-38" }],
+				afternoonSongs: [{
+					song: catalogJson[1],
+					chosenVerse: { text: "Luca 12:35-38", url: "https://www.bible.com/ro/bible/3547/LUK.12.35-38.EDC100" },
+				}],
 				selectedTags: [],
 			}),
 		);
 		const { bot, calls } = makeBotHarness({}, "member");
 		await bot.handleUpdate(callbackUpdate("publish:group"));
 		const sent = calls.find((c) => c.method === "sendMessage");
-		expect(String(sent?.payload.text)).toContain('<a href="https://www.bible.com/ro/bible/3547/PSA.103.1-2.EDC100">Ps. 103:1-2</a>');
-		expect(String(sent?.payload.text)).toContain('<a href="https://www.bible.com/ro/bible/3547/LUK.12.35-38.EDC100">Luca 12:35-38</a>');
+		expect(String(sent?.payload.text)).toContain('<a href="https://www.bible.com/ro/bible/3914/PSA.103.1-2.EDC100">Ps. 103:1-2</a>');
+		expect(String(sent?.payload.text)).toContain('<a href="https://www.bible.com/ro/bible/3914/LUK.12.35-38.EDC100">Luca 12:35-38</a>');
 	});
 });

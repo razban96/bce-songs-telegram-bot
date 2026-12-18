@@ -1,4 +1,4 @@
-import { buildYouVersionUrl } from "./bible";
+import { buildYouVersionUrl, YOUVERSION_BASE_URL } from "./bible";
 import { normalizeText } from "./search";
 import { SelectedSong, Song, VerseEntry } from "./types";
 
@@ -56,6 +56,11 @@ export function normalizeChosenVerse(verse: VerseEntry | string): VerseEntry {
 		if (!text || text === MISSING_VERSE) return { text: text || MISSING_VERSE };
 		const url = buildYouVersionUrl(text);
 		return url ? { text, url } : { text };
+	}
+	// Older KV catalogs and saved plans used the wrong numeric ID for EDC100.
+	const legacyBase = "https://www.bible.com/ro/bible/3547/";
+	if (verse.url?.startsWith(legacyBase) && verse.url.endsWith(".EDC100")) {
+		return { ...verse, url: verse.url.replace(legacyBase, `${YOUVERSION_BASE_URL}/`) };
 	}
 	return verse;
 }

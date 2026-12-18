@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Populates YouVersion EDC100 (3547) links for all verses in data/songs.json.
+// Populates YouVersion EDC100 (3914) links for all verses in data/songs.json.
 // Usage: node scripts/populate-verse-links.mjs [--dry-run]
 import { readFileSync, writeFileSync } from "node:fs";
 
-const YOUVERSION_VERSION_ID = 3547;
+const YOUVERSION_VERSION_ID = 3914;
 const YOUVERSION_VERSION_CODE = "EDC100";
 const YOUVERSION_BASE_URL = `https://www.bible.com/ro/bible/${YOUVERSION_VERSION_ID}`;
 

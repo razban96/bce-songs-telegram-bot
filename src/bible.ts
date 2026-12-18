@@ -1,7 +1,7 @@
 import bibleBooks from "./bible-books.json";
 import { normalizeText } from "./search";
 
-export const YOUVERSION_VERSION_ID = 3547;
+export const YOUVERSION_VERSION_ID = 3914;
 export const YOUVERSION_VERSION_CODE = "EDC100";
 export const YOUVERSION_BASE_URL = `https://www.bible.com/ro/bible/${YOUVERSION_VERSION_ID}`;
 

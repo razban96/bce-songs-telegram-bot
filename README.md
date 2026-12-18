@@ -28,7 +28,7 @@ Edit [data/songs.json](data/songs.json) via Pull Request. Each entry has:
   "verses": [
     {
       "text": "Ps. 103:1-2",
-      "url": "https://www.bible.com/ro/bible/3547/PSA.103.1-2.EDC100"
+      "url": "https://www.bible.com/ro/bible/3914/PSA.103.1-2.EDC100"
     }
   ],
   "tags": ["Lauda", "Inchinare"]
