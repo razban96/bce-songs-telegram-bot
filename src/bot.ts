@@ -1,4 +1,4 @@
-import { Api, Bot, BotConfig, Context, GrammyError, InlineKeyboard, InlineQueryResultBuilder, session, SessionFlavor } from "grammy";
+import { Api, Bot, BotConfig, Context, GrammyError, InlineKeyboard, InlineQueryResultBuilder, Keyboard, session, SessionFlavor } from "grammy";
 
 type UserFromGetMe = NonNullable<BotConfig<Context>["botInfo"]>;
 import { alphabeticalTags, buildTagIndex, normalizeText, searchSongs, TagInfo, topTags } from "./search";
@@ -17,13 +17,14 @@ import {
 } from "./selector";
 import { createKvSessionStorage, getHistory, getRecentSongIds, loadCatalog, recordPublishedSetlist } from "./storage";
 import { Env, SelectedSong, Song, WizardSession } from "./types";
+import { MAX_SONGS_PER_SERMON, parsePlanCounts, PLAN_COUNTS_PATH } from "./plan-counts";
 
 export type BotContext = Context & SessionFlavor<WizardSession>;
 
 export const DEFAULT_MORNING = 6;
 export const DEFAULT_AFTERNOON = 7;
-export const MAX_SONGS_PER_SERMON = 15;
 export const COOLDOWN_WEEKS = 3;
+const DEFAULT_COUNTS_BUTTON = `Da, pastreaza ${DEFAULT_MORNING} / ${DEFAULT_AFTERNOON}`;
 const TAGS_PER_PAGE = 16;
 const TOP_TAGS = 10;
 
@@ -51,7 +52,7 @@ function parseBotInfo(raw: string): UserFromGetMe | undefined {
 	}
 }
 
-export function createBot(env: Env): Bot<BotContext> {
+export function createBot(env: Env, workerOrigin: string): Bot<BotContext> {
 	const bot = new Bot<BotContext>(env.BOT_TOKEN, { botInfo: parseBotInfo(env.BOT_INFO) });
 	const storage = createKvSessionStorage(env.BOT_KV);
 
@@ -95,6 +96,41 @@ export function createBot(env: Env): Bot<BotContext> {
 		}),
 	);
 
+	function privatePlanLink(ctx: BotContext) {
+		return new InlineKeyboard().url("Introdu alt numar", `https://t.me/${ctx.me.username}?start=plan`);
+	}
+
+	async function startPlan(ctx: BotContext) {
+		ctx.session = initialSession();
+		const text = `Planificare cantari pentru duminica.\nPastrezi numarul implicit de cantari (${DEFAULT_MORNING} Dimineata / ${DEFAULT_AFTERNOON} Dupa-amiaza)?`;
+		if (ctx.chat?.type === "private") {
+			const formUrl = new URL(PLAN_COUNTS_PATH, workerOrigin);
+			ctx.session.step = "awaiting_custom_counts";
+			ctx.session.countsNonce = crypto.randomUUID();
+			formUrl.searchParams.set("nonce", ctx.session.countsNonce);
+			await ctx.reply(text, {
+				reply_markup: new Keyboard()
+					.text(DEFAULT_COUNTS_BUTTON)
+					.row()
+					.webApp("Introdu alt numar", formUrl.href)
+					.resized()
+					.oneTime(),
+			});
+			return;
+		}
+		await ctx.reply(text, {
+			reply_markup: new InlineKeyboard()
+				.text(DEFAULT_COUNTS_BUTTON, "counts:default")
+				.row()
+				.append(privatePlanLink(ctx)),
+		});
+	}
+
+	bot.command("start", async (ctx, next) => {
+		if (ctx.chat.type === "private" && ctx.match === "plan") return startPlan(ctx);
+		await next();
+	});
+
 	bot.command(["start", "help"], async (ctx) => {
 		await ctx.reply(
 			"<b>BCE Cantari &amp; Versete</b>\n" +
@@ -109,19 +145,7 @@ export function createBot(env: Env): Bot<BotContext> {
 		);
 	});
 
-	// Step 1: Start planning wizard (ask Default 6/7 vs Custom Counts)
-	bot.command("plan", async (ctx) => {
-		ctx.session = initialSession();
-		await ctx.reply(
-			`Planificare cantari pentru duminica.\nPastrezi numarul implicit de cantari (${DEFAULT_MORNING} Dimineata / ${DEFAULT_AFTERNOON} Dupa-amiaza)?`,
-			{
-				reply_markup: new InlineKeyboard()
-					.text(`Da, pastreaza ${DEFAULT_MORNING} / ${DEFAULT_AFTERNOON}`, "counts:default")
-					.row()
-					.text("Introdu alt numar", "counts:custom"),
-			},
-		);
-	});
+	bot.command("plan", startPlan);
 
 	bot.command("random", async (ctx) => {
 		ctx.session = { ...initialSession(), mode: "random" };
@@ -130,7 +154,9 @@ export function createBot(env: Env): Bot<BotContext> {
 
 	bot.command("cancel", async (ctx) => {
 		ctx.session = initialSession();
-		await ctx.reply("Sesiunea a fost anulata. Foloseste /plan pentru a incepe din nou.");
+		await ctx.reply("Sesiunea a fost anulata. Foloseste /plan pentru a incepe din nou.", {
+			...(ctx.chat.type === "private" ? { reply_markup: { remove_keyboard: true } } : {}),
+		});
 	});
 
 	bot.command("chatid", async (ctx) => {
@@ -166,36 +192,42 @@ export function createBot(env: Env): Bot<BotContext> {
 	});
 
 	bot.callbackQuery("counts:custom", async (ctx) => {
-		ctx.session.step = "awaiting_custom_counts";
 		await ctx.answerCallbackQuery();
-		await ctx.reply(
-			"Trimite doua numere separate prin spatiu (ex: <code>5 6</code> pentru 5 dimineata si 6 dupa-amiaza):",
-			{ parse_mode: "HTML", reply_markup: { force_reply: true, selective: true, input_field_placeholder: "5 6" } },
-		);
+		if (ctx.chat?.type === "private") return startPlan(ctx);
+		await ctx.reply("Deschide conversatia privata cu botul pentru a alege numarul de cantari.", {
+			reply_markup: privatePlanLink(ctx),
+		});
 	});
 
-	// Handle custom count input or tag text entry
+	async function chooseCounts(ctx: BotContext, morning: number, afternoon: number) {
+		ctx.session = { ...initialSession(), step: "choosing_mode", morningCount: morning, afternoonCount: afternoon };
+		await ctx.reply("Numarul de cantari a fost salvat.", { reply_markup: { remove_keyboard: true } });
+		await promptSelectionMode(ctx, false);
+	}
+
+	bot.hears(DEFAULT_COUNTS_BUTTON, async (ctx, next) => {
+		if (ctx.chat.type !== "private" || ctx.session.step !== "awaiting_custom_counts" || !ctx.session.countsNonce) return next();
+		await chooseCounts(ctx, DEFAULT_MORNING, DEFAULT_AFTERNOON);
+	});
+
+	bot.on("message:web_app_data", async (ctx) => {
+		if (ctx.chat.type !== "private") return;
+		const counts = parsePlanCounts(ctx.message.web_app_data.data);
+		if (ctx.session.step !== "awaiting_custom_counts" || !ctx.session.countsNonce) {
+			await ctx.reply("Formularul nu mai este activ. Foloseste /plan pentru a incepe din nou.");
+			return;
+		}
+		if (!counts || counts.nonce !== ctx.session.countsNonce) {
+			await ctx.reply(`Redeschide formularul din meniul curent si introdu doua numere intregi intre 1 si ${MAX_SONGS_PER_SERMON}.`);
+			return;
+		}
+		await chooseCounts(ctx, counts.morning, counts.afternoon);
+	});
+
+	// Handle tag text entry
 	bot.on("message:text", async (ctx, next) => {
 		const text = ctx.message.text.trim();
 		if (text.startsWith("/")) return next();
-
-		if (ctx.session.step === "awaiting_custom_counts") {
-			const parts = text.split(/\s+/).map(Number);
-			if (
-				parts.length === 2 &&
-				parts.every((n) => Number.isInteger(n) && n > 0 && n <= MAX_SONGS_PER_SERMON)
-			) {
-				ctx.session.morningCount = parts[0];
-				ctx.session.afternoonCount = parts[1];
-				ctx.session.step = "choosing_mode";
-				await promptSelectionMode(ctx, false);
-				return;
-			}
-			await ctx.reply(`Format invalid. Exemplu valid: 5 6 (fiecare intre 1 si ${MAX_SONGS_PER_SERMON})`, {
-				reply_markup: { force_reply: true, selective: true },
-			});
-			return;
-		}
 
 		if (ctx.session.step === "selecting_tags") {
 			const index = buildTagIndex(await loadCatalog(env));

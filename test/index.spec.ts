@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import catalogJson from "../data/songs.json";
 import { createBot } from "../src/bot";
 import worker from "../src/index";
+import { PLAN_COUNTS_PATH } from "../src/plan-counts";
 import { CATALOG_KEY, clearCatalogMemoryCache, HISTORY_KEY } from "../src/storage";
 import { Env } from "../src/types";
 
@@ -36,7 +37,7 @@ interface TelegramCall {
 
 function makeBotHarness(overrides: Partial<Env> = {}, memberStatus = "member") {
 	const calls: TelegramCall[] = [];
-	const bot = createBot(testEnv(overrides));
+	const bot = createBot(testEnv(overrides), "https://example.com");
 	bot.api.config.use(async (_prev, method, payload) => {
 		calls.push({ method, payload: payload as Record<string, unknown> });
 		if (method === "getChatMember") {
@@ -84,6 +85,19 @@ function callbackUpdate(data: string) {
 	};
 }
 
+function webAppUpdate(data: string) {
+	return {
+		update_id: nextUpdateId++,
+		message: {
+			message_id: nextUpdateId,
+			date: 1700000000,
+			chat: privateChat,
+			from: user,
+			web_app_data: { data, button_text: "Introdu alt numar" },
+		},
+	};
+}
+
 function inlineUpdate(query: string) {
 	return {
 		update_id: nextUpdateId++,
@@ -107,6 +121,17 @@ describe("worker HTTP entrypoint", () => {
 		expect(await res.text()).toBe("BCE Songs Bot Active");
 	});
 
+	it("serves the two-field Telegram Mini App", async () => {
+		const ctx = createExecutionContext();
+		const res = await worker.fetch(new IncomingRequest(`https://example.com${PLAN_COUNTS_PATH}`), testEnv(), ctx);
+		await waitOnExecutionContext(ctx);
+		expect(res.headers.get("content-type")).toContain("text/html");
+		const page = await res.text();
+		expect(page).toContain('name="morning" inputmode="numeric"');
+		expect(page).toContain('name="afternoon" inputmode="numeric"');
+		expect(page).toContain("app.sendData(");
+	});
+
 	it("rejects POST requests with a wrong webhook secret", async () => {
 		const ctx = createExecutionContext();
 		const req = new IncomingRequest("https://example.com/", {
@@ -121,6 +146,50 @@ describe("worker HTTP entrypoint", () => {
 });
 
 describe("bot flows", () => {
+	it("accepts only current, valid custom counts from Telegram and generates the requested setlist", async () => {
+		const { bot, calls } = makeBotHarness();
+		await bot.handleUpdate(textUpdate("/start plan"));
+		const markup = calls.at(-1)?.payload.reply_markup as { keyboard: Array<Array<{ web_app?: { url: string } }>> };
+		const url = new URL(markup.keyboard[1][0].web_app!.url);
+		expect(url.origin).toBe("https://example.com");
+		expect(url.pathname).toBe(PLAN_COUNTS_PATH);
+		const nonce = url.searchParams.get("nonce");
+		expect(nonce).toBeTruthy();
+
+		await bot.handleUpdate(textUpdate("5 6"));
+		for (const values of [
+			{ nonce, morning: 0, afternoon: 6 },
+			{ nonce, morning: 5, afternoon: -1 },
+			{ nonce, morning: 5.5, afternoon: 6 },
+			{ nonce, morning: 5, afternoon: 16 },
+			{ nonce, morning: "5", afternoon: 6 },
+			{ nonce: "old-form", morning: 5, afternoon: 6 },
+		]) {
+			await bot.handleUpdate(webAppUpdate(JSON.stringify(values)));
+		}
+		expect(await env.BOT_KV.get("session:42", "json")).toMatchObject({
+			step: "awaiting_custom_counts", morningCount: 6, afternoonCount: 7,
+		});
+
+		const submitted = JSON.stringify({ nonce, morning: 5, afternoon: 6 });
+		await bot.handleUpdate(webAppUpdate(submitted));
+		expect(calls.at(-2)?.payload.reply_markup).toEqual({ remove_keyboard: true });
+		expect(calls.at(-1)?.payload.text).toContain("5 Dimineata</b> / <b>6 Dupa-amiaza");
+		await bot.handleUpdate(callbackUpdate("mode:3"));
+		await bot.handleUpdate(webAppUpdate(submitted));
+		const session = await env.BOT_KV.get<{ step: string; morningSongs: unknown[]; afternoonSongs: unknown[] }>("session:42", "json");
+		expect(session?.step).toBe("review");
+		expect(session?.morningSongs).toHaveLength(5);
+		expect(session?.afternoonSongs).toHaveLength(6);
+	});
+
+	it("still lets private chats accept the default counts from the planning keyboard", async () => {
+		const { bot, calls } = makeBotHarness();
+		await bot.handleUpdate(textUpdate("/plan"));
+		await bot.handleUpdate(textUpdate("Da, pastreaza 6 / 7"));
+		expect(calls.at(-1)?.payload.text).toContain("6 Dimineata</b> / <b>7 Dupa-amiaza");
+	});
+
 	it("answers inline_query with cache_time=0 and is_personal=true (CHK-04) and enforces the 5-per-tonality cap in manual mode", async () => {
 		const { bot, calls } = makeBotHarness();
 		await bot.handleUpdate(textUpdate("/plan"));
