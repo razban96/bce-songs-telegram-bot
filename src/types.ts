@@ -1,8 +1,13 @@
+export interface VerseEntry {
+	text: string;
+	url?: string;
+}
+
 export interface Song {
 	id: string;
 	title: string;
 	tonality: string;
-	verses: string[];
+	verses: VerseEntry[];
 	tags: string[];
 }
 
@@ -19,7 +24,7 @@ export type SelectionMode = "manual" | "tags" | "random";
 
 export interface SelectedSong {
 	song: Song;
-	chosenVerse: string;
+	chosenVerse: VerseEntry;
 }
 
 export interface WizardSession {

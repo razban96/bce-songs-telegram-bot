@@ -8,6 +8,7 @@ import {
 	escapeHtml,
 	formatSermonSchedule,
 	MAX_PER_TONALITY,
+	normalizeChosenVerse,
 	pickRandomVerse,
 	selectSongsConstrained,
 	tonalityKey,
@@ -384,7 +385,10 @@ export function createBot(env: Env): Bot<BotContext> {
 
 		const sunday = upcomingSundayISO();
 		const text = formatSermonSchedule(morningSongs, afternoonSongs, sunday);
-		await ctx.api.sendMessage(env.TARGET_CHAT_ID, text, { parse_mode: "HTML" });
+		await ctx.api.sendMessage(env.TARGET_CHAT_ID, text, {
+			parse_mode: "HTML",
+			link_preview_options: { is_disabled: true },
+		});
 		await recordPublishedSetlist(env.BOT_KV, [...morningSongs, ...afternoonSongs].map((s) => s.song.id), sunday);
 		ctx.session.step = "idle";
 		await ctx.answerCallbackQuery("Lista a fost trimisa pe grup!");
@@ -416,7 +420,11 @@ async function show(
 	keyboard: InlineKeyboard | undefined,
 	preferEdit: boolean,
 ): Promise<void> {
-	const options = { parse_mode: "HTML" as const, reply_markup: keyboard };
+	const options = {
+		parse_mode: "HTML" as const,
+		reply_markup: keyboard,
+		link_preview_options: { is_disabled: true },
+	};
 	if (preferEdit && ctx.callbackQuery?.message) {
 		try {
 			await ctx.editMessageText(text, options);
@@ -525,7 +533,9 @@ async function finalizeGeneration(ctx: BotContext, env: Env, preferEdit: boolean
 	// Manual picks may be stale if songs.json changed; refresh them from the catalog.
 	const byId = new Map<string, Song>(catalog.map((song) => [song.id, song]));
 	const refresh = (items: SelectedSong[]) =>
-		items.filter((i) => byId.has(i.song.id)).map((i) => ({ song: byId.get(i.song.id)!, chosenVerse: i.chosenVerse }));
+		items
+			.filter((i) => byId.has(i.song.id))
+			.map((i) => ({ song: byId.get(i.song.id)!, chosenVerse: normalizeChosenVerse(i.chosenVerse) }));
 	s.morningPinned = refresh(s.morningPinned);
 	s.afternoonPinned = refresh(s.afternoonPinned);
 

@@ -1,5 +1,6 @@
+import { buildYouVersionUrl } from "./bible";
 import { normalizeText } from "./search";
-import { SelectedSong, Song } from "./types";
+import { SelectedSong, Song, VerseEntry } from "./types";
 
 /** Max songs sharing the same tonality inside ONE sermon list (Morning or Afternoon). */
 export const MAX_PER_TONALITY = 5;
@@ -41,11 +42,22 @@ export function shuffleInPlace<T>(items: T[]): T[] {
 }
 
 /** Always uniform random, regardless of how the song was selected (Mode 1, 2 or 3). */
-export function pickRandomVerse(song: Song): string {
+export function pickRandomVerse(song: Song): VerseEntry {
 	if (!song.verses || song.verses.length === 0) {
-		return MISSING_VERSE;
+		return { text: MISSING_VERSE };
 	}
 	return song.verses[randomInt(song.verses.length)];
+}
+
+/** Handles both structured VerseEntry objects and legacy string values from older KV sessions. */
+export function normalizeChosenVerse(verse: VerseEntry | string): VerseEntry {
+	if (typeof verse === "string") {
+		const text = verse.trim();
+		if (!text || text === MISSING_VERSE) return { text: text || MISSING_VERSE };
+		const url = buildYouVersionUrl(text);
+		return url ? { text, url } : { text };
+	}
+	return verse;
 }
 
 export function countTonalities(items: SelectedSong[]): Map<string, number> {
@@ -130,6 +142,18 @@ export function escapeHtml(text: string): string {
 	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+export function escapeHtmlAttr(text: string): string {
+	return escapeHtml(text).replace(/"/g, "&quot;");
+}
+
+export function formatVerseHtml(verse: VerseEntry | string): string {
+	const { text, url } = normalizeChosenVerse(verse);
+	if (url && text !== MISSING_VERSE) {
+		return `<a href="${escapeHtmlAttr(url)}">${escapeHtml(text)}</a>`;
+	}
+	return escapeHtml(text);
+}
+
 /** Upcoming Sunday (today if it is Sunday) in Romanian local time, as YYYY-MM-DD. */
 export function upcomingSundayISO(now: Date = new Date()): string {
 	const local = new Intl.DateTimeFormat("en-CA", {
@@ -152,7 +176,7 @@ export function formatSermonSchedule(
 	const formatList = (title: string, items: SelectedSong[]): string => {
 		const lines = items.map(
 			(item, idx) =>
-				`${idx + 1}. <b>${escapeHtml(item.song.title)}</b> (${escapeHtml(item.song.tonality)})\n   - ${escapeHtml(item.chosenVerse)}`,
+				`${idx + 1}. <b>${escapeHtml(item.song.title)}</b> (${escapeHtml(item.song.tonality)})\n   - ${formatVerseHtml(item.chosenVerse)}`,
 		);
 		return `<b>${title}:</b>\n${lines.length > 0 ? lines.join("\n") : "<i>(nicio cantare)</i>"}`;
 	};

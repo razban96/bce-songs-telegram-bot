@@ -12,11 +12,16 @@ import {
 	selectSongsConstrained,
 	upcomingSundayISO,
 } from "../src/selector";
-import { SelectedSong, Song } from "../src/types";
+import { SelectedSong, Song, VerseEntry } from "../src/types";
 
 const catalog = sanitizeCatalog(catalogJson);
 
-function song(id: string, tonality: string, tags: string[] = [], verses = ["Ioan 3:16"]): Song {
+function song(
+	id: string,
+	tonality: string,
+	tags: string[] = [],
+	verses: VerseEntry[] = [{ text: "Ioan 3:16", url: "https://www.bible.com/ro/bible/3547/JHN.3.16.EDC100" }],
+): Song {
 	return { id, title: `Cantare ${id}`, tonality, tags, verses };
 }
 
@@ -63,7 +68,7 @@ describe("selector", () => {
 	});
 
 	it("counts manual picks toward the cap", () => {
-		const pinned: SelectedSong[] = Array.from({ length: 5 }, (_, i) => ({ song: song(`p${i}`, "Re"), chosenVerse: "x" }));
+		const pinned: SelectedSong[] = Array.from({ length: 5 }, (_, i) => ({ song: song(`p${i}`, "Re"), chosenVerse: { text: "x" } }));
 		expect(canAddTonality(pinned, "Re")).toBe(false);
 		expect(canAddTonality(pinned, "re")).toBe(true);
 		const pool = [...Array.from({ length: 5 }, (_, i) => song(`r${i}`, "Re")), song("la", "La")];
@@ -104,17 +109,17 @@ describe("selector", () => {
 
 	it("includes songs without verses and shows a placeholder", () => {
 		const s = song("nv", "Do", [], []);
-		expect(pickRandomVerse(s)).toBe(MISSING_VERSE);
+		expect(pickRandomVerse(s)).toEqual({ text: MISSING_VERSE });
 		const result = selectSongsConstrained({ catalog: [s], targetCount: 1, existingSelection: [], globallyExcludedIds: new Set() });
-		expect(result[0].chosenVerse).toBe(MISSING_VERSE);
+		expect(result[0].chosenVerse).toEqual({ text: MISSING_VERSE });
 	});
 
 	it("draws verses uniformly at random from the song's verses (CHK-08)", () => {
-		const s = song("v", "Do", [], ["A", "B", "C"]);
+		const s = song("v", "Do", [], [{ text: "A" }, { text: "B" }, { text: "C" }]);
 		const counts = new Map<string, number>();
 		const N = 9000;
 		for (let i = 0; i < N; i++) {
-			const v = pickRandomVerse(s);
+			const v = pickRandomVerse(s).text;
 			counts.set(v, (counts.get(v) ?? 0) + 1);
 		}
 		expect([...counts.keys()].sort()).toEqual(["A", "B", "C"]);
@@ -135,10 +140,19 @@ describe("selector", () => {
 		expect(upcomingSundayISO(new Date("2026-12-12T22:30:00Z"))).toBe("2026-12-13"); // Sat 22:30Z = Sun 00:30 EET
 	});
 
-	it("escapes HTML in the formatted schedule", () => {
-		const s: SelectedSong = { song: { ...song("x", "Do"), title: "Tu & <Eu>" }, chosenVerse: "Ps. 23" };
-		const text = formatSermonSchedule([s], [], "2026-12-20");
+	it("escapes HTML and renders verse hyperlinks in the formatted schedule", () => {
+		const linked: SelectedSong = {
+			song: { ...song("x", "Do"), title: "Tu & <Eu>" },
+			chosenVerse: { text: "Ps. 23", url: "https://www.bible.com/ro/bible/3547/PSA.23.EDC100" },
+		};
+		const missing: SelectedSong = {
+			song: song("y", "Re", [], []),
+			chosenVerse: { text: MISSING_VERSE },
+		};
+		const text = formatSermonSchedule([linked], [missing], "2026-12-20");
 		expect(text).toContain("Tu &amp; &lt;Eu&gt;");
 		expect(text).toContain("20.12.2026");
+		expect(text).toContain('<a href="https://www.bible.com/ro/bible/3547/PSA.23.EDC100">Ps. 23</a>');
+		expect(text).toContain(`- ${MISSING_VERSE}`);
 	});
 });

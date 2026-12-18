@@ -1,5 +1,6 @@
 import { StorageAdapter } from "grammy";
-import { Env, HistoryEntry, Song, WizardSession } from "./types";
+import { buildYouVersionUrl } from "./bible";
+import { Env, HistoryEntry, Song, VerseEntry, WizardSession } from "./types";
 
 export const CATALOG_KEY = "catalog:songs";
 export const HISTORY_KEY = "history:recent";
@@ -46,6 +47,27 @@ export function createKvSessionStorage(kv: KVNamespace, ttlSeconds = 86400): Sto
 	};
 }
 
+function sanitizeVerse(raw: unknown): VerseEntry | null {
+	if (typeof raw === "string") {
+		const text = raw.trim();
+		if (!text) return null;
+		const url = buildYouVersionUrl(text);
+		return url ? { text, url } : { text };
+	}
+	if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+		const v = raw as Partial<VerseEntry>;
+		if (typeof v.text !== "string") return null;
+		const text = v.text.trim();
+		if (!text) return null;
+		if (typeof v.url === "string" && v.url.trim().startsWith("https://")) {
+			return { text, url: v.url.trim() };
+		}
+		const fallbackUrl = buildYouVersionUrl(text);
+		return fallbackUrl ? { text, url: fallbackUrl } : { text };
+	}
+	return null;
+}
+
 /** Drops malformed entries and trims fields so the bot never crashes on a bad PR. */
 export function sanitizeCatalog(input: unknown): Song[] {
 	if (!Array.isArray(input)) return [];
@@ -62,7 +84,9 @@ export function sanitizeCatalog(input: unknown): Song[] {
 			id,
 			title: s.title.trim(),
 			tonality: s.tonality.trim(),
-			verses: Array.isArray(s.verses) ? s.verses.filter((v): v is string => typeof v === "string" && v.trim() !== "").map((v) => v.trim()) : [],
+			verses: Array.isArray(s.verses)
+				? s.verses.map(sanitizeVerse).filter((v): v is VerseEntry => v !== null)
+				: [],
 			tags: Array.isArray(s.tags) ? s.tags.filter((t): t is string => typeof t === "string" && t.trim() !== "").map((t) => t.trim()) : [],
 		});
 	}

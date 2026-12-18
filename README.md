@@ -9,7 +9,7 @@ Serverless Telegram bot on **Cloudflare Workers** (`grammY` + TypeScript + Worke
 - **Per-sermon tonality cap (≤ 5)**: at most 5 songs with the same tonality per sermon (Morning and Afternoon counted separately). Case is significant: uppercase = major (`Do`), lowercase = minor (`do`). Enforced in both manual and automatic modes.
 - **No same-day duplicates**: songs picked for Morning cannot appear in Afternoon.
 - **3-week cooldown**: songs published in the last 3 Sundays are avoided during automatic selection (still pickable manually with a recent indicator; used as fallback only if the pool runs dry).
-- **Universal random verse assignment**: every selected song receives one uniformly random verse from its `verses` array (or `Pasaj necompletat` if `verses` is empty).
+- **Universal random verse assignment**: every selected song receives one uniformly random verse from its `verses` array (rendered as a clickable YouVersion `EDC100` Cornilescu 2024 link, or `Pasaj necompletat` if `verses` is empty).
 - **Selection modes**:
   1. Manual inline autocomplete (`@BotName` with Romanian diacritic folding) + optional random fill for remaining slots.
   2. Tag-prioritized randomization (top 10 most frequent tags, paginated A–Z browser, and comma-separated text input).
@@ -25,7 +25,12 @@ Edit [data/songs.json](data/songs.json) via Pull Request. Each entry has:
   "id": "464",
   "title": "Titlul cantarii",
   "tonality": "Sol",
-  "verses": ["Ps. 103:1-2"],
+  "verses": [
+    {
+      "text": "Ps. 103:1-2",
+      "url": "https://www.bible.com/ro/bible/3547/PSA.103.1-2.EDC100"
+    }
+  ],
   "tags": ["Lauda", "Inchinare"]
 }
 ```
