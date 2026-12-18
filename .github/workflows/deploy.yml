@@ -47,9 +47,12 @@ jobs:
       - name: Run Tests
         run: npm run test:run
 
+      - name: Test Dependabot merge policy
+        run: node --test scripts/dependabot-automerge.node-test.mjs
+
   deploy:
     needs: test
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository

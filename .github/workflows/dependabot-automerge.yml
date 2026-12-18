@@ -1,0 +1,39 @@
+name: Dependabot security auto-merge
+
+on:
+  workflow_run:
+    workflows: ["Test & Deploy Worker", "Security checks"]
+    types: [completed]
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-security-automerge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+      actions: write
+      checks: read
+      statuses: read
+      vulnerability-alerts: read
+    steps:
+      # Only checkout the trusted default branch. Never execute PR code in this privileged job.
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Merge eligible security updates and dispatch deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node scripts/dependabot-automerge.mjs
