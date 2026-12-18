@@ -1,7 +1,0 @@
-name: Temporary merge-protection security probe
-on: workflow_dispatch
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo 'Temporary CodeQL branch protection test'
