@@ -186,7 +186,7 @@ export function formatSermonSchedule(
 	const formatList = (title: string, items: SelectedSong[]): string => {
 		const lines = items.map(
 			(item, idx) =>
-				`${idx + 1}. <b>${formatSongTitle(item.song)}</b> (${escapeHtml(item.song.tonality)})\n   - ${formatVerseHtml(item.chosenVerse)}`,
+				`   - ${formatVerseHtml(item.chosenVerse)}\n${idx + 1}. <b>${formatSongTitle(item.song)}</b> (${escapeHtml(item.song.tonality)})`,
 		);
 		return `<b>${title}:</b>\n${lines.length > 0 ? lines.join("\n") : "<i>(nicio cantare)</i>"}`;
 	};
