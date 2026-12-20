@@ -140,19 +140,23 @@ describe("selector", () => {
 		expect(upcomingSundayISO(new Date("2026-12-12T22:30:00Z"))).toBe("2026-12-13"); // Sat 22:30Z = Sun 00:30 EET
 	});
 
-	it("escapes HTML and renders verse hyperlinks in the formatted schedule", () => {
+	it("puts each verse directly before its song and preserves hyperlinks and HTML escaping", () => {
 		const linked: SelectedSong = {
-			song: { ...song("x", "Do"), title: "Tu & <Eu>" },
+			song: { ...song("x", "Do"), title: "Tu & <Eu>", presentationUrl: "https://drive.google.com/file/d/example/view" },
 			chosenVerse: { text: "Ps. 23", url: "https://www.bible.com/ro/bible/3914/PSA.23.EDC100" },
 		};
 		const missing: SelectedSong = {
 			song: song("y", "Re", [], []),
 			chosenVerse: { text: MISSING_VERSE },
 		};
-		const text = formatSermonSchedule([linked], [missing], "2026-12-20");
-		expect(text).toContain("Tu &amp; &lt;Eu&gt;");
-		expect(text).toContain("20.12.2026");
-		expect(text).toContain('<a href="https://www.bible.com/ro/bible/3914/PSA.23.EDC100">Ps. 23</a>');
-		expect(text).toContain(`- ${MISSING_VERSE}`);
+		const text = formatSermonSchedule([linked, missing], [missing], "2026-12-20");
+		expect(text).toBe(
+			"<b>Cantari pentru duminica 20.12.2026</b>\n\n" +
+				"<b>Dimineata:</b>\n" +
+				'   - <a href="https://www.bible.com/ro/bible/3914/PSA.23.EDC100">Ps. 23</a>\n' +
+				'1. <b><a href="https://drive.google.com/file/d/example/view">Tu &amp; &lt;Eu&gt;</a></b> (Do)\n' +
+				`   - ${MISSING_VERSE}\n2. <b>Cantare y</b> (Re)\n\n` +
+				`<b>Dupa-amiaza:</b>\n   - ${MISSING_VERSE}\n1. <b>Cantare y</b> (Re)`,
+		);
 	});
 });
